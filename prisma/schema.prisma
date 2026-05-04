@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Thread {
+  id        String   @id @default(cuid())
+  title     String
+  rawText   String
+  briefJson String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages     Message[]
+  stakeholders Stakeholder[]
+  topics       Topic[]
+  objections   Objection[]
+  decisions    Decision[]
+  riskFlags    RiskFlag[]
+  actionItems  ActionItem[]
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  threadId  String
+  localId   String
+  sender    String
+  sentAt    DateTime?
+  subject   String?
+  body      String
+  createdAt DateTime @default(now())
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@unique([threadId, localId])
+  @@index([threadId])
+}
+
+model Stakeholder {
+  id                 String  @id @default(cuid())
+  threadId           String
+  name               String
+  role               String?
+  stance             String?
+  unclear            Boolean @default(false)
+  evidenceMessageIds String
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+}
+
+model Topic {
+  id                 String  @id @default(cuid())
+  threadId           String
+  title              String
+  status             String
+  summary            String
+  unclear            Boolean @default(false)
+  evidenceMessageIds String
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+}
+
+model Objection {
+  id                 String  @id @default(cuid())
+  threadId           String
+  raisedBy           String?
+  summary            String
+  unclear            Boolean @default(false)
+  evidenceMessageIds String
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+}
+
+model Decision {
+  id                 String  @id @default(cuid())
+  threadId           String
+  summary            String
+  status             String
+  unclear            Boolean @default(false)
+  evidenceMessageIds String
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+}
+
+model RiskFlag {
+  id                 String  @id @default(cuid())
+  threadId           String
+  severity           String
+  summary            String
+  unclear            Boolean @default(false)
+  evidenceMessageIds String
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+}
+
+model ActionItem {
+  id                 String  @id @default(cuid())
+  threadId           String
+  owner              String?
+  task               String
+  dueDate            String?
+  reminderDate       String?
+  recipients         String?
+  status             String  @default("pending")
+  statusChangeReason String?
+  unclear            Boolean @default(false)
+  evidenceMessageIds String
+  confidenceScore    Float   @default(0.5)
+  lastCheckedAt      DateTime?
+  reminderActive     Boolean @default(true)
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  events ActionEvent[]
+
+  @@index([threadId])
+}
+
+model ActionEvent {
+  id                 String   @id @default(cuid())
+  actionItemId       String
+  eventType          String
+  eventSummary       String
+  evidenceMessageIds String
+  createdAt          DateTime @default(now())
+
+  actionItem ActionItem @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
+
+  @@index([actionItemId])
+}
